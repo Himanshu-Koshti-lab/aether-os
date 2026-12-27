@@ -131,7 +131,7 @@ def test_first_page_has_no_meal_card_and_tile_opens_timeline(app_server):
     with sync_playwright() as p:
         browser, page, errors = _open(p, app_server, EVENING)
         assert page.locator(".day-card").count() == 0
-        page.locator(".glance-tile", has_text="Meals and snacks").click()
+        page.locator(".glance-tile", has_text="Meals").click()
         page.wait_for_timeout(300)
         page.locator(".tl-actions").get_by_role("button", name="Snack").click()
         page.wait_for_timeout(300)
