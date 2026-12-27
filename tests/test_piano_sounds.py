@@ -11,6 +11,7 @@ def _open(page, app_server):
         page.click("#beta-demo")
         page.wait_for_timeout(300)
     page.evaluate("() => setNav('instruments')")
+    page.evaluate("() => { const d = document.querySelector('.ins-songs'); if (d) d.open = true; }")
     page.wait_for_timeout(300)
 
 
