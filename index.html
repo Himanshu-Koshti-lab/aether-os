@@ -1426,14 +1426,14 @@ button.ds-stat:hover{background:rgba(127,127,127,.08)}
 .quick-actions:has(> .btn:nth-child(3)) .btn{font-size:13px;padding:8px 6px}
 
 /* Tools dock and floating tool card */
-.tool-dock{position:fixed;right:14px;bottom:calc(156px + env(safe-area-inset-bottom,0px));z-index:45;display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+.tool-dock{position:fixed;right:14px;bottom:calc(156px + env(safe-area-inset-bottom,0px));z-index:45;display:flex;flex-direction:column;align-items:flex-end;gap:8px;pointer-events:none}
+.tool-dock-handle{pointer-events:auto}
 @media (min-width:981px){.tool-dock{right:24px;bottom:88px}}
 .tool-dock-handle{display:flex;align-items:center;gap:8px;height:48px;padding:0 16px 0 13px;border-radius:24px;border:1px solid var(--line);background:var(--panel);color:var(--text);font:600 14px system-ui,sans-serif;cursor:pointer;box-shadow:0 8px 18px rgba(0,0,0,.3)}
 .tool-dock-handle svg{color:var(--accent);transition:transform .35s ease}
 .tool-dock.open .tool-dock-handle svg{transform:rotate(90deg)}
 .tool-dock-tiles{display:flex;flex-direction:column;align-items:flex-end;gap:6px;transform-origin:bottom right;opacity:0;transform:translateY(14px) scaleY(.7);pointer-events:none;transition:opacity .22s ease,transform .32s cubic-bezier(.2,.8,.2,1)}
 .tool-dock.open .tool-dock-tiles{opacity:1;transform:none;pointer-events:auto}
-@media (hover:hover){.tool-dock:hover .tool-dock-tiles,.tool-dock:focus-within .tool-dock-tiles{opacity:1;transform:none;pointer-events:auto}}
 .tool-dock .tool-tile{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:10px;width:auto;min-width:160px;padding:9px 14px;animation:none;transform:translateZ(10px);transition-delay:calc(var(--i,0)*45ms)}
 .tool-dock .tool-tile:hover,.tool-dock .tool-tile:focus-visible{transform:translateZ(20px)}
 .tool-dock .tool-blurb{display:none}
@@ -1447,6 +1447,17 @@ button.ds-stat:hover{background:rgba(127,127,127,.08)}
 .tool-float-head{display:flex;justify-content:space-between;align-items:center;margin:0 2px 8px}
 .tool-float .calc-key{height:46px}
 .tool-float .compass{width:180px;height:180px}
+
+/* Converter, timer, stopwatch */
+.conv{display:grid;gap:10px}
+.conv select,.conv input{width:100%;box-sizing:border-box;min-height:44px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--text);padding:8px 10px;font:inherit}
+.conv-row{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center}
+.tm-disp{font-size:44px;font-weight:700;text-align:center;font-variant-numeric:tabular-nums;padding:10px 0 6px}
+.tm-presets{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-bottom:10px}
+.tm-row{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center}
+.tm-row input{width:72px;min-height:44px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--text);padding:8px;font:inherit}
+.sw-laps{margin-top:10px;max-height:180px;overflow:auto;display:grid;gap:4px}
+.sw-lap{display:flex;justify-content:space-between;font-variant-numeric:tabular-nums;font-size:14px;padding:6px 8px;border-radius:10px;border:1px solid var(--line)}
 </style>
 <style id="checkin-css">
 .checkin-card .ck-buttons{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}
@@ -9486,7 +9497,7 @@ const groups=[
  ['Plan and review','Direction, reviews and what is next',false,[['goals','Goals','Roadmaps & milestones'],['retro','Life retro','Wins and actions, on the 15th and 30th'],['progress','Progress','XP, streaks, weekly review'],['packing','Packing lists','Trip checklists from templates'],['calendar','Calendar','Month view & aggregation'],['reminders','Reminders','Alarms & notifications']]],
  ['Money','Budgets and shared costs',false,[['money','Money','Budgets, decisions, reality'],['split','Split','Shared expenses & settle up']]],
  ['Loans and investing','EMIs, prepayments and growth planning',false,[['loans','Loans','EMI, interest, prepayments, closing'],['invest','Invest','Monthly growth planner and best option']]],
- ['Learn and make','Study, music and small tools',false,[['study','Study & research','Games and notes to learn from'],['music','Music','MP3s played in place, stats'],['instruments','Instruments','Piano and guitar: play, record and listen back'],['prompts','Prompt builder','Structured prompts from a short form'],['convert','Converter','Length, weight, volume, speed, area, time, data, temperature'],['timer','Time tools','Countdown & stopwatch'],['cards','Flashcards','Spaced review in colour-coded decks'],['studycards','Study flashcards','Cards from the five study modules'],['sky','Night sky','Stars and planets, simulated']]],
+ ['Learn and make','Study, music and small tools',false,[['study','Study & research','Games and notes to learn from'],['music','Music','MP3s played in place, stats'],['instruments','Instruments','Piano and guitar: play, record and listen back'],['prompts','Prompt builder','Structured prompts from a short form'],['timer','Time tools','Countdown & stopwatch'],['cards','Flashcards','Spaced review in colour-coded decks'],['studycards','Study flashcards','Cards from the five study modules'],['sky','Night sky','Stars and planets, simulated']]],
  ['Data and system','Memory, backups, activity and preferences',false,[['memory','Memory','Notes, history, recovery'],['vault','Vault','Backup, checkpoints, restore'],['rules','Agent activity','Suggestions & rule inspector'],['settings','Settings','Preferences & data controls'],['legal','Legal','Source-of-truth legal copy']]]
 ];
 const total=groups.reduce((n,g)=>n+g[3].length,0);
@@ -10081,20 +10092,23 @@ function dayStripHtml(f,pendingHabits,meals,late){
   `</div></section>`;
 }
 /* Tools dock: a small dock on every screen. Hover it on a computer, tap it on a phone. A tool opens as a floating card with no backdrop, so the page stays readable while you calculate. Voice notes save to Notes. */
-const TOOL_TILES=[{id:'calc',name:'Calculator',glyph:'÷',blurb:'Quick sums'},{id:'compass',name:'Compass',glyph:'◎',blurb:'Heading from the sensor'},{id:'voice',name:'Voice note',glyph:'●',blurb:'Speak, then save to Notes'}];
+const TOOL_TILES=[{id:'calc',name:'Calculator',glyph:'÷',blurb:'Quick sums'},{id:'convert',name:'Converter',glyph:'⇄',blurb:'Units'},{id:'timer',name:'Timer',glyph:'◷',blurb:'Countdown'},{id:'stopwatch',name:'Stopwatch',glyph:'◔',blurb:'Laps and time'},{id:'compass',name:'Compass',glyph:'◎',blurb:'Heading from the sensor'},{id:'voice',name:'Voice note',glyph:'●',blurb:'Speak, then save to Notes'}];
 const CALC_KEYS=['C','±','%','÷','7','8','9','×','4','5','6','−','1','2','3','+','0','.','='];
 window.__calc={cur:'0',prev:null,op:null,fresh:true};
 function onTodayScreen(){return (location.hash.replace(/^#\/?/,'').split('?')[0]||'today')==='today'}
 function syncToolDock(){
  const d=document.getElementById('tool-dock');
- if(!onTodayScreen()||isMinimalMode()){if(d)d.remove();const f=document.getElementById('tool-float');if(f)f.hidden=true;return}
+ if(isMinimalMode()){if(d)d.remove();const f=document.getElementById('tool-float');if(f)f.hidden=true;return}
  ensureToolDock();
 }
 function ensureToolDock(){
  if(document.getElementById('tool-dock'))return;
  const d=document.createElement('div');d.id='tool-dock';d.className='tool-dock';
- d.innerHTML=`<div class="tool-dock-tiles" onpointermove="toolsTilt(event)" onpointerleave="toolsTilt()">${TOOL_TILES.map((t,i)=>`<button type="button" class="tool-tile" data-tool="${t.id}" style="--i:${i}" onclick="openTool('${t.id}')" aria-label="${t.name}"><span class="tool-glyph">${t.glyph}</span><span class="tool-name">${t.name}</span></button>`).join('')}</div><button type="button" class="tool-dock-handle" aria-label="Tools" aria-expanded="false" onclick="toolDockToggle()"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Tools</span></button>`;
+ d.innerHTML=`<div class="tool-dock-tiles" onpointermove="toolsTilt(event)" onpointerleave="toolsTilt()">${TOOL_TILES.map((t,i)=>`<button type="button" class="tool-tile" data-tool="${t.id}" style="--i:${i}" onclick="openTool('${t.id}')" aria-label="${t.name}"><span class="tool-glyph">${t.glyph}</span><span class="tool-name">${t.name}</span></button>`).join('')}</div><button type="button" class="tool-dock-handle" aria-label="Tools" aria-expanded="false" onclick="toolDockTap()"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Tools</span></button>`;
  document.body.appendChild(d);
+ const hTile=d.querySelector('.tool-dock-handle'),tTiles=d.querySelector('.tool-dock-tiles');let closeT=null;
+ const openNow=()=>{clearTimeout(closeT);d.dataset.hover='1';toolDockToggle(true)},closeLater=()=>{closeT=setTimeout(()=>{d.dataset.hover='';toolDockToggle(false)},350)};
+ [hTile,tTiles].forEach(el=>{el.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')openNow()});el.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')closeLater()})});
  const f=document.createElement('div');f.id='tool-float';f.className='tool-float';f.hidden=true;f.setAttribute('role','dialog');f.setAttribute('aria-label','Tools');
  f.innerHTML=`<div class="tool-float-head"><strong id="tool-float-title">Tools</strong><button type="button" class="btn icon-btn" onclick="closeTool()" aria-label="Close tools">×</button></div><div id="tool-pane"></div>`;
  document.body.appendChild(f);
@@ -10102,6 +10116,7 @@ function ensureToolDock(){
 }
 function toolDockToggle(force){const d=document.getElementById('tool-dock');if(!d)return;const on=typeof force==='boolean'?force:!d.classList.contains('open');d.classList.toggle('open',on);const h=d.querySelector('.tool-dock-handle');if(h)h.setAttribute('aria-expanded',String(on))}
 function openTools(){ensureToolDock();toolDockToggle(true)}
+function toolDockTap(){const d=document.getElementById('tool-dock');if(!d)return;if(d.dataset.hover==='1')return;toolDockToggle()}
 function toolsTilt(ev){const g=(ev&&ev.currentTarget)||document.querySelector('.tool-dock-tiles');if(!g)return;if(!ev||!ev.clientX){g.style.setProperty('--rx','0deg');g.style.setProperty('--ry','0deg');return}const r=g.getBoundingClientRect();const x=(ev.clientX-r.left)/r.width-.5,y=(ev.clientY-r.top)/r.height-.5;g.style.setProperty('--ry',(x*16).toFixed(1)+'deg');g.style.setProperty('--rx',(-y*12).toFixed(1)+'deg')}
 function openTool(id){
  ensureToolDock();
@@ -10124,8 +10139,44 @@ function closeTool(){
 function toolPaneHtml(id){
  if(id==='calc')return `<div class="tool-pane"><div class="calc"><div class="calc-out" id="calc-out" aria-live="polite">${esc(window.__calc.cur)}</div><div class="calc-keys">${CALC_KEYS.map(k=>`<button type="button" class="btn calc-key${'÷×−+='.includes(k)?' primary':''}${k==='0'?' wide':''}" data-k="${k}" onclick="calcKey(this.dataset.k)">${k}</button>`).join('')}</div></div></div>`;
  if(id==='compass')return `<div class="tool-pane"><div class="compass"><div class="compass-rose" id="compass-rose"><span class="cr-n">N</span><span class="cr-e">E</span><span class="cr-s">S</span><span class="cr-w">W</span></div><i class="compass-needle" aria-hidden="true"></i></div><div class="compass-read" id="compass-read">Waiting for the sensor…</div><small class="quiet">Works on a phone with a motion sensor. Hold it flat and turn.</small></div>`;
+ if(id==='convert')return convToolPane();
+ if(id==='timer')return timerPane();
+ if(id==='stopwatch')return swPane();
  return `<div class="tool-pane"><div class="voice-tool"><textarea id="voice-note-text" rows="5" placeholder="Tap Record and speak. Or type here."></textarea><div class="voice-actions"><button type="button" class="btn" id="voice-note-btn" onclick="voiceNoteToggle()">● Record</button><button type="button" class="btn primary" onclick="saveVoiceNote()">Save to Notes</button></div><small class="quiet">Saved as a note tagged voice, in the same Notes list as your captures.</small></div></div>`;
 }
+/* Converter (the existing unit engine), timer and stopwatch. Timers keep running when the card is closed. */
+function convToolPane(){const cats=Object.keys(CONV_UNITS).map(c=>`<option value="${c}"${c===convState.cat?' selected':''}>${c[0].toUpperCase()+c.slice(1)}</option>`).join('');return `<div class="tool-pane"><div class="conv"><select onchange="convTool('cat',this.value)" aria-label="Category">${cats}</select><input type="number" inputmode="decimal" value="${esc(convState.value)}" oninput="convTool('value',this.value)" aria-label="Value"><div class="conv-row"><select onchange="convTool('from',this.value)" aria-label="From">${convOptions(convState.cat,convState.from)}</select><button type="button" class="btn mini" onclick="convTool('swap')" aria-label="Swap units">⇄</button><select onchange="convTool('to',this.value)" aria-label="To">${convOptions(convState.cat,convState.to)}</select></div><div class="calc-out" id="conv-result" style="font-size:22px">${convResultHtml()}</div></div></div>`}
+function convTool(op,v){
+ if(op==='value'){setConvertValue(v);return}
+ if(op==='cat'){if(!CONV_UNITS[v])return;const u=Object.keys(CONV_UNITS[v]);convState.cat=v;convState.from=u[0];convState.to=u[1]||u[0]}
+ else if(op==='from'||op==='to'){if(CONV_UNITS[convState.cat][v])convState[op]=v}
+ else if(op==='swap'){[convState.from,convState.to]=[convState.to,convState.from]}
+ const p=document.getElementById('tool-pane');if(p)p.innerHTML=convToolPane();
+}
+window.__timer=window.__timer||{total:300,left:300,running:false,endAt:0};
+window.__sw=window.__sw||{running:false,base:0,elapsed:0,laps:[]};
+function tlClock(sec){const s=Math.max(0,Math.ceil(sec));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
+function fmtSw(ms){const t=Math.max(0,Math.floor(ms));const m=Math.floor(t/60000),s=Math.floor(t/1000)%60,c=Math.floor(t/10)%100;return String(m).padStart(2,'0')+':'+String(s).padStart(2,'0')+'.'+String(c).padStart(2,'0')}
+function beepTone(){try{const C=new (window.AudioContext||window.webkitAudioContext)();[0,.35,.7].forEach(dt=>{const o=C.createOscillator(),g=C.createGain();o.frequency.value=880;o.connect(g);g.connect(C.destination);g.gain.value=.18;o.start(C.currentTime+dt);o.stop(C.currentTime+dt+.25)})}catch(e){}}
+function timerPane(){const t=window.__timer;return `<div class="tool-pane"><div class="tm-disp" id="tm-disp">${tlClock(t.left)}</div><div class="tm-presets">${[1,5,10,25].map(m=>`<button type="button" class="btn mini" onclick="timerPreset(${m})">${m} min</button>`).join('')}</div><div class="tm-row"><input id="tm-min" type="number" min="1" max="600" inputmode="numeric" value="${Math.round(t.total/60)}" aria-label="Minutes" onchange="timerPreset(Number(this.value)||1)"><button type="button" class="btn primary" id="tm-go" onclick="timerToggle()">${t.running?'Pause':'Start'}</button><button type="button" class="btn" onclick="timerReset()">Reset</button></div></div></div>`}
+function timerPreset(min){const t=window.__timer;t.total=Math.max(1,min)*60;t.left=t.total;t.running=false;const m=document.getElementById('tm-min');if(m)m.value=Math.round(t.total/60);updateToolClocks()}
+function timerToggle(){const t=window.__timer;if(t.running){t.left=Math.max(0,(t.endAt-Date.now())/1000);t.running=false}else{if(t.left<=0)t.left=t.total;t.endAt=Date.now()+t.left*1000;t.running=true}updateToolClocks()}
+function timerReset(){const t=window.__timer;t.running=false;t.left=t.total;updateToolClocks()}
+function swPane(){const w=window.__sw;return `<div class="tool-pane"><div class="tm-disp" id="sw-disp">${fmtSw(w.running?Date.now()-w.base:w.elapsed)}</div><div class="tm-row"><button type="button" class="btn primary" id="sw-go" onclick="swToggle()">${w.running?'Stop':'Start'}</button><button type="button" class="btn" onclick="swLap()">Lap</button><button type="button" class="btn" onclick="swReset()">Reset</button></div><div class="sw-laps" id="sw-laps">${swLapsHtml()}</div></div></div>`}
+function swLapsHtml(){const w=window.__sw;return w.laps.map((ms,i)=>`<div class="sw-lap"><span>Lap ${w.laps.length-i}</span><span>${fmtSw(ms)}</span></div>`).join('')}
+function swToggle(){const w=window.__sw;if(w.running){w.elapsed=Date.now()-w.base;w.running=false}else{w.base=Date.now()-w.elapsed;w.running=true}updateToolClocks()}
+function swLap(){const w=window.__sw;const cur=w.running?Date.now()-w.base:w.elapsed;w.laps.unshift(cur);const l=document.getElementById('sw-laps');if(l)l.innerHTML=swLapsHtml()}
+function swReset(){const w=window.__sw;w.running=false;w.elapsed=0;w.laps=[];const l=document.getElementById('sw-laps');if(l)l.innerHTML='';updateToolClocks()}
+function updateToolClocks(){
+ const t=window.__timer;
+ if(t.running){t.left=Math.max(0,(t.endAt-Date.now())/1000);if(t.left<=0){t.running=false;t.left=0;beepTone();toast('Timer done')}}
+ const d=document.getElementById('tm-disp');if(d)d.textContent=tlClock(t.left);
+ const go=document.getElementById('tm-go');if(go)go.textContent=t.running?'Pause':'Start';
+ const w=window.__sw;const cur=w.running?Date.now()-w.base:w.elapsed;
+ const sd=document.getElementById('sw-disp');if(sd)sd.textContent=fmtSw(cur);
+ const sg=document.getElementById('sw-go');if(sg)sg.textContent=w.running?'Stop':'Start';
+}
+if(!window.__toolClockOn){window.__toolClockOn=true;setInterval(updateToolClocks,200)}
 function calcEval(){const c=window.__calc;if(c.op==null||c.prev==null)return;const a=c.prev,b=Number(c.cur);const r=c.op==='+'?a+b:c.op==='−'?a-b:c.op==='×'?a*b:(b===0?NaN:a/b);c.cur=isFinite(r)?String(Math.round(r*1e10)/1e10):'Error';c.prev=null;c.op=null;c.fresh=true}
 function calcKey(k){const c=window.__calc;
  if(/^\d$/.test(k)){if(c.fresh||c.cur==='0'||c.cur==='Error'){c.cur=k;c.fresh=false}else c.cur+=k}
@@ -10163,7 +10214,7 @@ function saveVoiceNote(){
  state.notes.unshift({id:uid('note'),title:'Voice note · '+short,content:text.slice(0,4000),tags:['voice'],created:today});
  state.events.push({type:'NOTE_CREATED',at:Date.now()});
  persist();if(ta)ta.value='';toast('Saved to Notes')}
-Object.assign(window,{openTools,openTool,closeTool,toolDockToggle,toolsTilt,calcKey,compassStart,voiceNoteToggle,saveVoiceNote,toolsNoteInfo:()=>({n:(state.notes||[]).length,tags:((state.notes||[])[0]||{}).tags||[]})});
+Object.assign(window,{openTools,toolDockTap,openTool,closeTool,toolDockToggle,toolsTilt,calcKey,compassStart,voiceNoteToggle,saveVoiceNote,convTool,timerPreset,timerToggle,timerReset,swToggle,swLap,swReset,toolsNoteInfo:()=>({n:(state.notes||[]).length,tags:((state.notes||[])[0]||{}).tags||[]})});
 function viewToday(){const f=facts();let rec=recommendation();if(rec&&rec.entityType==='task'&&nextTasks(1).length)rec=null;const nba=(!rec&&!f.focusActive)?nextTasks(3):[];const main=rec?rec.title:(f.focusActive?'Continue your focus':(nba[0]?nba[0].title||'Untitled task':(f.openCount?'You have work worth moving':'Today is calm')));const mainTask=rec?taskById(rec.entityId):(nba[0]||f.focusCompatible);const mealsToday=dayFor(today).entries.filter(e=>e.kind==='meal'||e.kind==='snack');
 const lateToday=mealsToday.filter(e=>TimelineRules.flagFor(e.kind,e.t,timelineWindows())).length;
 const pendingHabits=habitsPendingToday();

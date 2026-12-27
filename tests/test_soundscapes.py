@@ -47,8 +47,8 @@ def test_sound_and_wallpaper_groups(app_server):
             page.wait_for_timeout(120)
             page.click('button:has-text("Play")')
             page.wait_for_timeout(350)
-            assert page.locator('button:has-text("Stop")').count() == 1, f"{name} did not start"
-            page.click('button:has-text("Stop")')
+            assert page.locator('button:text-is("Stop")').count() == 1, f"{name} did not start"
+            page.click('button:text-is("Stop")')
             page.wait_for_timeout(120)
         assert not errors, errors
         browser.close()
