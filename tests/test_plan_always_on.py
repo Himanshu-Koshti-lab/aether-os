@@ -1,4 +1,5 @@
 """Plan: Auto plan is always available, and a task taken off the plan can be put back from the list."""
+import re
 from playwright.sync_api import sync_playwright
 
 
@@ -32,13 +33,14 @@ def test_auto_plan_stays_on_and_tasks_can_be_added_back(app_server):
         title = rows.first.locator("b").inner_text()
         rows.first.locator("button", has_text="Add").click()
         page.wait_for_timeout(300)
-        assert page.locator(".plan-page", has_text=title).count() >= 1, "Add should put the task on the timeline"
-        assert page.locator(".plan-unplanned-row", has_text=title).count() == 0
+        exact = re.compile("^" + re.escape(title) + "$")
+        assert page.locator(".plan-page b", has_text=exact).count() >= 1, "Add should put the task on the timeline"
+        assert page.locator(".plan-unplanned-row").filter(has=page.locator("b", has_text=exact)).count() == 0
 
         # Clear the plan: the task goes back to the list, so it can be added again.
         page.locator(".plan-clear").click()
         page.wait_for_timeout(300)
-        assert page.locator(".plan-unplanned-row", has_text=title).count() == 1, "cleared task should come back to the list"
+        assert page.locator(".plan-unplanned-row").filter(has=page.locator("b", has_text=exact)).count() == 1, "cleared task should come back to the list"
 
         # Auto plan still works from the button after a clear.
         auto = page.locator(".plan-page button", has_text="Auto plan").first
