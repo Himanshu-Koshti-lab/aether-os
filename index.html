@@ -8388,13 +8388,13 @@ function cloudPath(ctx,x,y,s){
  ctx.rect(x-1.9*s,y-.1*s,3.95*s,.1*s+.001);
 }
 /* Drifting clouds sit around a night moon and slide slowly across it, each on its own rhythm, so the moon stays about a third visible and the gaps keep shifting. */
-function moonCloudCover(ctx,mx,my,mr,W,t,rgb){
+function moonCloudCover(ctx,mx,my,mr,W,t,rgb,cs){
  const clouds=[[-.9,-.2,1.2,.11,0],[.9,-.4,1.05,.09,2.1],[-.4,.5,1.2,.13,4.2],[.9,.25,1.0,.1,1.3],[0,-.15,.95,.08,5.5]];
  ctx.fillStyle=`rgba(${rgb},.9)`;
  for(const [ox,oy,sc,w,ph] of clouds){
   const x=mx+ox*mr*1.9+Math.sin(t*w+ph)*mr*.8;
   const y=my+oy*mr*1.9+Math.cos(t*w*.7+ph)*mr*.4;
-  cloudPath(ctx,x,y,mr*.65*sc);
+  cloudPath(ctx,x,y,(cs||mr*.65)*sc);
   ctx.fill();
  }
 }
@@ -8840,16 +8840,28 @@ function drawDayNight(ctx,W,H,t,k){
  const day=h>=6&&h<18;const pos=day?(h-6)/12:((h-18+24)%24)/12;
  const bx=W*(.1+.8*pos),by=H*(.5-.32*Math.sin(Math.PI*pos)),br=u*.065;
  ctx.save();ctx.globalAlpha=1-cover*.85;
+ if(n<.5){ // sun corona: slow rays turning around the disc
+  ctx.save();ctx.translate(bx,by);ctx.rotate(t*.05);ctx.fillStyle='rgba(255,224,140,.16)';
+  for(let r=0;r<12;r++){ctx.rotate(Math.PI/6);ctx.beginPath();ctx.moveTo(-br*.25,br*1.25);ctx.lineTo(br*.25,br*1.25);ctx.lineTo(br*.08,br*2.6);ctx.lineTo(-br*.08,br*2.6);ctx.closePath();ctx.fill()}
+  ctx.restore()}
  const halo=ctx.createRadialGradient(bx,by,br*.8,bx,by,br*4);
  const hc=tsuMix('#fff1c4','#dfe4f0',n);
  halo.addColorStop(0,tsuS(hc,.5));halo.addColorStop(1,tsuS(hc,0));
  ctx.fillStyle=halo;ctx.beginPath();ctx.arc(bx,by,br*4,0,Math.PI*2);ctx.fill();
  ctx.fillStyle=tsuS(tsuMix('#ffd95a','#e4e6ea',n),.97);ctx.beginPath();ctx.arc(bx,by,br,0,Math.PI*2);ctx.fill();
+ if(n<.5){ // sun: brighter core and a few faint spots
+  const core=ctx.createRadialGradient(bx-br*.2,by-br*.2,br*.1,bx,by,br);core.addColorStop(0,'rgba(255,255,236,.75)');core.addColorStop(1,'rgba(255,200,80,0)');
+  ctx.fillStyle=core;ctx.beginPath();ctx.arc(bx,by,br,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='rgba(214,140,40,.22)';[[-.3,.1,.1],[.25,-.25,.07],[.1,.35,.06]].forEach(([dx,dy,r])=>{ctx.beginPath();ctx.arc(bx+dx*br,by+dy*br,r*br,0,Math.PI*2);ctx.fill()});
+ } else { // moon: craters and a soft highlight
+  ctx.fillStyle='rgba(255,255,255,.35)';ctx.beginPath();ctx.arc(bx-br*.3,by-br*.3,br*.45,0,Math.PI*2);ctx.fill();
+  [[-.35,-.15,.2],[.3,.15,.14],[-.05,.38,.1],[.4,-.32,.08],[-.42,.32,.07],[.12,-.05,.06]].forEach(([dx,dy,r])=>{ctx.fillStyle='rgba(110,116,130,.28)';ctx.beginPath();ctx.arc(bx+dx*br,by+dy*br,r*br,0,Math.PI*2);ctx.fill();ctx.strokeStyle='rgba(255,255,255,.22)';ctx.lineWidth=Math.max(1,br*.03);ctx.beginPath();ctx.arc(bx+dx*br+br*.02,by+dy*br+br*.02,r*br,0,Math.PI);ctx.stroke()});
+ }
  ctx.restore();
  // clouds: white by day, grey-white by night, darker grey when it rains
  const dayRGB=rain?'168,176,188':'255,255,255',nightRGB=rain?'92,100,116':'226,230,238';
- ctx.save();ctx.globalAlpha=1-n;moonCloudCover(ctx,bx,by,br,W,t,dayRGB);ctx.restore();
- ctx.save();ctx.globalAlpha=n;moonCloudCover(ctx,bx,by,br,W,t,nightRGB);ctx.restore();
+ const cs=u*.032;ctx.save();ctx.globalAlpha=1-n;moonCloudCover(ctx,bx,by,br,W,t,dayRGB,cs);ctx.restore();
+ ctx.save();ctx.globalAlpha=n;moonCloudCover(ctx,bx,by,br,W,t,nightRGB,cs);ctx.restore();
  // hills, far then near
  const hill=(base,amp,fq,p0,c0,c1)=>{ctx.fillStyle=tsuS(tsuMix(c0,c1,n));ctx.beginPath();ctx.moveTo(0,H);for(let x=0;x<=W+8;x+=8){ctx.lineTo(x,H*base+Math.sin(x/W*fq+p0)*H*amp)}ctx.lineTo(W,H);ctx.closePath();ctx.fill()};
  hill(.72,.03,3,.6,'#8fb873','#1d2a22');
@@ -8860,11 +8872,21 @@ function drawDayNight(ctx,W,H,t,k){
   drawDayRain(ctx,W,H,k,heavy,dnDrops(kind,W,H));
   if(state.settings.dnLightning)drawDayLightning(ctx,W,H,t,heavy);
  }
- // leaves drift across by day and night; at night they are darker
- for(let i=0;i<14;i++){const lx=((t*.04*(.6+(i%4)*.2)+i*.13)%1.1-.05)*W,ly=H*(.35+.4*((i*.37)%1))+Math.sin(t*.9+i*1.7)*H*.02;
-  ctx.save();ctx.translate(lx,ly);ctx.rotate(t*.8+i);
-  ctx.fillStyle=tsuS(i%3===0?tsuMix('#e8b04a','#7a4f22',n):tsuMix('#8fbf6a','#2f4d2c',n),.9);
-  ctx.beginPath();ctx.ellipse(0,0,6,3,0,0,Math.PI*2);ctx.fill();ctx.restore()}
+ // wind: gusts come and go, streaks run across, and leaves tumble along the gusts
+ const gust=.55+.35*Math.sin(t*.23)+.25*Math.sin(t*.71+1.3);
+ ctx.lineCap='round';
+ for(let i=0;i<6;i++){const sy=H*(.2+.12*i)+Math.sin(t*.3+i)*H*.01,sx=((t*.09*gust*(1+i*.1)+i*.21)%1.3-.15)*W;ctx.strokeStyle=`rgba(255,255,255,${(.1+.06*gust).toFixed(3)})`;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(sx-W*.12*gust,sy);ctx.stroke()}
+ for(let i=0;i<26;i++){
+  const sd=(i*.618)%1,speed=(.05+(i%5)*.014)*gust;
+  const lx=((t*speed+i*.173)%1.2-.1)*W,ly=H*(.22+.58*sd)+Math.sin(t*(.7+(i%3)*.3)+i)*H*.035;
+  const tumble=Math.cos(t*(2.5+(i%4)*.8)+i);
+  ctx.save();ctx.translate(lx,ly);ctx.rotate(Math.sin(t*1.3+i)*.7+t*.25*gust*(i%2?1:-1));
+  ctx.scale(1,Math.max(.18,Math.abs(tumble)));
+  ctx.fillStyle=tsuS(i%3===0?tsuMix('#e8b04a','#7a4f22',n):tsuMix('#8fbf6a','#2f4d2c',n),.92);
+  ctx.beginPath();ctx.ellipse(0,0,7,3.2,0,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle=tsuS(tsuMix('#b98a3a','#4a3418',n),.6);ctx.lineWidth=.7;ctx.beginPath();ctx.moveTo(-6,0);ctx.lineTo(6,0);ctx.stroke();
+  ctx.restore()}
+  ctx.lineCap='butt';
 }
 function drawAmbient(type,t,dt){
  const ctx=__ambientCtx;if(!ctx)return;
