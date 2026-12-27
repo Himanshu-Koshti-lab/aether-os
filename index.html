@@ -1387,6 +1387,66 @@ button.ds-stat:hover{background:rgba(127,127,127,.08)}
 .ds-stat span{font-size:12px;font-weight:600}
 .ds-stat small{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media(max-width:380px){.ds-stat b{font-size:19px}.ds-stat span{font-size:11px}}
+
+/* Journal in the app theme */
+.journal-book::before,.journal-book::after{display:none}
+.journal-book{--paper:var(--panel);--ink:var(--text);--rule:var(--line);--margin:var(--accent);--ink-soft:var(--muted);background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:18px;box-shadow:none;font-family:inherit;padding:20px 18px}
+.journal-field textarea{background:transparent;color:var(--text);font-family:inherit;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+/* Tools tray: 3D tiles that tilt with the pointer, and a flip-in pane */
+.tools-stage{perspective:900px;padding:14px 0 6px}
+.tools-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;transform-style:preserve-3d;transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .25s ease}
+.tool-tile{transform-style:preserve-3d;display:grid;gap:4px;justify-items:start;text-align:left;font:inherit;color:var(--text);cursor:pointer;padding:14px 12px;border-radius:16px;border:1px solid var(--line);background:var(--panel);box-shadow:0 2px 0 var(--line),0 12px 24px rgba(0,0,0,.28);transform:translateZ(18px);transition:transform .2s ease,box-shadow .2s ease;animation:toolIn .55s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(var(--i,0)*80ms)}
+.tool-tile:hover,.tool-tile:focus-visible{transform:translateZ(34px);box-shadow:0 4px 0 var(--line),0 18px 30px rgba(0,0,0,.34)}
+.tool-tile.active{outline:2px solid var(--accent);outline-offset:2px}
+.tool-glyph{font-size:24px;line-height:1;color:var(--accent)}
+.tool-name{font-weight:700;font-size:14px}
+.tool-blurb{font-size:11px;color:var(--muted);line-height:1.3}
+@keyframes toolIn{from{opacity:0;transform:translateZ(-80px) rotateX(35deg)}to{opacity:1;transform:translateZ(18px) rotateX(0)}}
+#tool-pane{margin-top:16px}
+.tool-pane{animation:paneFlip .55s cubic-bezier(.2,.8,.2,1) backwards;transform-origin:center;transform-style:preserve-3d;padding:14px;border-radius:18px;border:1px solid var(--line);background:var(--panel);box-shadow:0 14px 30px rgba(0,0,0,.3)}
+@keyframes paneFlip{from{opacity:0;transform:rotateY(-80deg) translateZ(-30px)}to{opacity:1;transform:none}}
+.calc-out{font-size:34px;font-weight:700;text-align:right;padding:8px 10px 12px;font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.calc-keys{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.calc-key{height:52px;font-size:18px;padding:0}
+.calc-key.wide{grid-column:span 2}
+.compass{position:relative;width:min(220px,70vw);height:min(220px,70vw);margin:8px auto;border-radius:50%;border:2px solid var(--line);background:radial-gradient(circle,rgba(127,127,127,.12),transparent 70%)}
+.compass-rose{position:absolute;inset:0;transition:transform .15s linear}
+.compass-rose span{position:absolute;font-weight:700;font-size:13px}
+.cr-n{top:6px;left:50%;transform:translateX(-50%);color:#e0584f}
+.cr-s{bottom:6px;left:50%;transform:translateX(-50%)}
+.cr-e{right:10px;top:50%;transform:translateY(-50%)}
+.cr-w{left:10px;top:50%;transform:translateY(-50%)}
+.compass-needle{position:absolute;left:50%;top:50%;width:4px;height:44%;margin-left:-2px;transform:translateY(-100%);border-radius:2px;background:linear-gradient(#e0584f 50%,var(--text) 50%);opacity:.9}
+.compass-read{text-align:center;font-size:20px;font-weight:700;margin-top:6px;font-variant-numeric:tabular-nums}
+.voice-tool{display:grid;gap:10px}
+.voice-tool textarea{width:100%;box-sizing:border-box;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--text);padding:10px 12px;font:inherit}
+.voice-actions{display:flex;gap:8px;flex-wrap:wrap}
+@media(max-width:420px){.tools-grid{gap:8px}.tool-tile{padding:12px 9px}.tool-name{font-size:13px}}
+.quick-actions:has(> .btn:nth-child(3)){grid-template-columns:repeat(3,minmax(0,1fr))}
+.quick-actions:has(> .btn:nth-child(3)) .btn{font-size:13px;padding:8px 6px}
+
+/* Tools dock and floating tool card */
+.tool-dock{position:fixed;right:14px;bottom:calc(156px + env(safe-area-inset-bottom,0px));z-index:45;display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+@media (min-width:981px){.tool-dock{right:24px;bottom:88px}}
+.tool-dock-handle{display:flex;align-items:center;gap:8px;height:48px;padding:0 16px 0 13px;border-radius:24px;border:1px solid var(--line);background:var(--panel);color:var(--text);font:600 14px system-ui,sans-serif;cursor:pointer;box-shadow:0 8px 18px rgba(0,0,0,.3)}
+.tool-dock-handle svg{color:var(--accent);transition:transform .35s ease}
+.tool-dock.open .tool-dock-handle svg{transform:rotate(90deg)}
+.tool-dock-tiles{display:flex;flex-direction:column;align-items:flex-end;gap:6px;transform-origin:bottom right;opacity:0;transform:translateY(14px) scaleY(.7);pointer-events:none;transition:opacity .22s ease,transform .32s cubic-bezier(.2,.8,.2,1)}
+.tool-dock.open .tool-dock-tiles{opacity:1;transform:none;pointer-events:auto}
+@media (hover:hover){.tool-dock:hover .tool-dock-tiles,.tool-dock:focus-within .tool-dock-tiles{opacity:1;transform:none;pointer-events:auto}}
+.tool-dock .tool-tile{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:10px;width:auto;min-width:160px;padding:9px 14px;animation:none;transform:translateZ(10px);transition-delay:calc(var(--i,0)*45ms)}
+.tool-dock .tool-tile:hover,.tool-dock .tool-tile:focus-visible{transform:translateZ(20px)}
+.tool-dock .tool-blurb{display:none}
+.tool-dock .tool-glyph{font-size:18px;width:20px;text-align:center}
+.tool-dock .tool-name{font-size:13px;text-align:left}
+.tool-dock .tool-tile.active{outline:2px solid var(--accent);outline-offset:2px}
+.tool-float{position:fixed;right:12px;top:calc(76px + env(safe-area-inset-top,0px));width:min(340px,calc(100vw - 24px));z-index:46;transform-origin:top right;animation:paneFlip .5s cubic-bezier(.2,.8,.2,1) backwards}
+.tool-float[hidden]{display:none}
+.tool-float{padding:12px;border-radius:18px;border:1px solid var(--line);background:var(--panel);box-shadow:0 18px 36px rgba(0,0,0,.35)}
+.tool-float .tool-pane{margin:0;animation:none;background:transparent;border:0;box-shadow:none;padding:0}
+.tool-float-head{display:flex;justify-content:space-between;align-items:center;margin:0 2px 8px}
+.tool-float .calc-key{height:46px}
+.tool-float .compass{width:180px;height:180px}
 </style>
 <style id="checkin-css">
 .checkin-card .ck-buttons{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}
@@ -10020,6 +10080,90 @@ function dayStripHtml(f,pendingHabits,meals,late){
    `<button type="button" class="ds-stat" onclick="setNav('timeline')"><b>${meals.length}</b><span>Meals</span><small>${late?late+' late':'on time'}</small></button>`+
   `</div></section>`;
 }
+/* Tools dock: a small dock on every screen. Hover it on a computer, tap it on a phone. A tool opens as a floating card with no backdrop, so the page stays readable while you calculate. Voice notes save to Notes. */
+const TOOL_TILES=[{id:'calc',name:'Calculator',glyph:'÷',blurb:'Quick sums'},{id:'compass',name:'Compass',glyph:'◎',blurb:'Heading from the sensor'},{id:'voice',name:'Voice note',glyph:'●',blurb:'Speak, then save to Notes'}];
+const CALC_KEYS=['C','±','%','÷','7','8','9','×','4','5','6','−','1','2','3','+','0','.','='];
+window.__calc={cur:'0',prev:null,op:null,fresh:true};
+function onTodayScreen(){return (location.hash.replace(/^#\/?/,'').split('?')[0]||'today')==='today'}
+function syncToolDock(){
+ const d=document.getElementById('tool-dock');
+ if(!onTodayScreen()||isMinimalMode()){if(d)d.remove();const f=document.getElementById('tool-float');if(f)f.hidden=true;return}
+ ensureToolDock();
+}
+function ensureToolDock(){
+ if(document.getElementById('tool-dock'))return;
+ const d=document.createElement('div');d.id='tool-dock';d.className='tool-dock';
+ d.innerHTML=`<div class="tool-dock-tiles" onpointermove="toolsTilt(event)" onpointerleave="toolsTilt()">${TOOL_TILES.map((t,i)=>`<button type="button" class="tool-tile" data-tool="${t.id}" style="--i:${i}" onclick="openTool('${t.id}')" aria-label="${t.name}"><span class="tool-glyph">${t.glyph}</span><span class="tool-name">${t.name}</span></button>`).join('')}</div><button type="button" class="tool-dock-handle" aria-label="Tools" aria-expanded="false" onclick="toolDockToggle()"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Tools</span></button>`;
+ document.body.appendChild(d);
+ const f=document.createElement('div');f.id='tool-float';f.className='tool-float';f.hidden=true;f.setAttribute('role','dialog');f.setAttribute('aria-label','Tools');
+ f.innerHTML=`<div class="tool-float-head"><strong id="tool-float-title">Tools</strong><button type="button" class="btn icon-btn" onclick="closeTool()" aria-label="Close tools">×</button></div><div id="tool-pane"></div>`;
+ document.body.appendChild(f);
+ document.addEventListener('keydown',e=>{const fl=document.getElementById('tool-float');if(e.key==='Escape'&&fl&&!fl.hidden)closeTool()});
+}
+function toolDockToggle(force){const d=document.getElementById('tool-dock');if(!d)return;const on=typeof force==='boolean'?force:!d.classList.contains('open');d.classList.toggle('open',on);const h=d.querySelector('.tool-dock-handle');if(h)h.setAttribute('aria-expanded',String(on))}
+function openTools(){ensureToolDock();toolDockToggle(true)}
+function toolsTilt(ev){const g=(ev&&ev.currentTarget)||document.querySelector('.tool-dock-tiles');if(!g)return;if(!ev||!ev.clientX){g.style.setProperty('--rx','0deg');g.style.setProperty('--ry','0deg');return}const r=g.getBoundingClientRect();const x=(ev.clientX-r.left)/r.width-.5,y=(ev.clientY-r.top)/r.height-.5;g.style.setProperty('--ry',(x*16).toFixed(1)+'deg');g.style.setProperty('--rx',(-y*12).toFixed(1)+'deg')}
+function openTool(id){
+ ensureToolDock();
+ const f=document.getElementById('tool-float'),p=document.getElementById('tool-pane');if(!f||!p)return;
+ const t=TOOL_TILES.find(x=>x.id===id);
+ document.getElementById('tool-float-title').textContent=t?t.name:'Tools';
+ document.querySelectorAll('.tool-dock .tool-tile').forEach(b=>b.classList.toggle('active',b.dataset.tool===id));
+ if(id!=='compass')compassStop();
+ p.innerHTML=toolPaneHtml(id);
+ f.hidden=false;
+ toolDockToggle(false);
+ if(id==='compass')compassStart();
+}
+function closeTool(){
+ const f=document.getElementById('tool-float');if(f)f.hidden=true;
+ if(__voiceRec){__voiceRec.stop()}
+ compassStop();
+ document.querySelectorAll('.tool-dock .tool-tile.active').forEach(b=>b.classList.remove('active'));
+}
+function toolPaneHtml(id){
+ if(id==='calc')return `<div class="tool-pane"><div class="calc"><div class="calc-out" id="calc-out" aria-live="polite">${esc(window.__calc.cur)}</div><div class="calc-keys">${CALC_KEYS.map(k=>`<button type="button" class="btn calc-key${'÷×−+='.includes(k)?' primary':''}${k==='0'?' wide':''}" data-k="${k}" onclick="calcKey(this.dataset.k)">${k}</button>`).join('')}</div></div></div>`;
+ if(id==='compass')return `<div class="tool-pane"><div class="compass"><div class="compass-rose" id="compass-rose"><span class="cr-n">N</span><span class="cr-e">E</span><span class="cr-s">S</span><span class="cr-w">W</span></div><i class="compass-needle" aria-hidden="true"></i></div><div class="compass-read" id="compass-read">Waiting for the sensor…</div><small class="quiet">Works on a phone with a motion sensor. Hold it flat and turn.</small></div>`;
+ return `<div class="tool-pane"><div class="voice-tool"><textarea id="voice-note-text" rows="5" placeholder="Tap Record and speak. Or type here."></textarea><div class="voice-actions"><button type="button" class="btn" id="voice-note-btn" onclick="voiceNoteToggle()">● Record</button><button type="button" class="btn primary" onclick="saveVoiceNote()">Save to Notes</button></div><small class="quiet">Saved as a note tagged voice, in the same Notes list as your captures.</small></div></div>`;
+}
+function calcEval(){const c=window.__calc;if(c.op==null||c.prev==null)return;const a=c.prev,b=Number(c.cur);const r=c.op==='+'?a+b:c.op==='−'?a-b:c.op==='×'?a*b:(b===0?NaN:a/b);c.cur=isFinite(r)?String(Math.round(r*1e10)/1e10):'Error';c.prev=null;c.op=null;c.fresh=true}
+function calcKey(k){const c=window.__calc;
+ if(/^\d$/.test(k)){if(c.fresh||c.cur==='0'||c.cur==='Error'){c.cur=k;c.fresh=false}else c.cur+=k}
+ else if(k==='.'){if(c.fresh){c.cur='0.';c.fresh=false}else if(!c.cur.includes('.'))c.cur+='.'}
+ else if(k==='C'){c.cur='0';c.prev=null;c.op=null;c.fresh=true}
+ else if(k==='±'){if(c.cur!=='0'&&c.cur!=='Error')c.cur=c.cur.startsWith('-')?c.cur.slice(1):'-'+c.cur}
+ else if(k==='%'){c.cur=String(Number(c.cur)/100);c.fresh=true}
+ else if(['+','−','×','÷'].includes(k)){if(c.op&&!c.fresh)calcEval();c.prev=Number(c.cur);c.op=k;c.fresh=true}
+ else if(k==='='){calcEval()}
+ const out=document.getElementById('calc-out');if(out)out.textContent=c.cur}
+let __compassTimer=null,__compassOn=false;
+function compassRead(h){const rose=document.getElementById('compass-rose'),r=document.getElementById('compass-read');if(rose)rose.style.transform=`rotate(${-h}deg)`;if(r){const dirs=['N','NE','E','SE','S','SW','W','NW'];r.textContent=Math.round(h)+'° '+dirs[Math.round(h/45)%8]}}
+function compassEv(e){let h=typeof e.webkitCompassHeading==='number'?e.webkitCompassHeading:(e.alpha==null?null:(360-e.alpha)%360);if(h==null||isNaN(h))return;clearTimeout(__compassTimer);compassRead(h)}
+function compassStop(){__compassOn=false;clearTimeout(__compassTimer);window.removeEventListener('deviceorientationabsolute',compassEv,true);window.removeEventListener('deviceorientation',compassEv,true)}
+function compassStart(){
+ const go=()=>{if(__compassOn)return;__compassOn=true;window.addEventListener('deviceorientationabsolute',compassEv,true);window.addEventListener('deviceorientation',compassEv,true);__compassTimer=setTimeout(()=>{const r=document.getElementById('compass-read');if(r)r.textContent='No compass reading on this device.'},3000)};
+ const msg=t=>{const r=document.getElementById('compass-read');if(r)r.textContent=t};
+ if(typeof DeviceOrientationEvent==='undefined'){msg('This device has no motion sensor.');return}
+ if(typeof DeviceOrientationEvent.requestPermission==='function'){DeviceOrientationEvent.requestPermission().then(r=>{if(r==='granted')go();else msg('Motion access was not allowed.')}).catch(()=>msg('Motion access failed.'))}else go()}
+let __voiceRec=null;
+function voiceNoteToggle(){
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition,btn=document.getElementById('voice-note-btn');
+ if(!SR){toast('Voice typing is not in this browser. Type your note instead.');return}
+ if(__voiceRec){__voiceRec.stop();return}
+ const r=new SR();r.lang=navigator.language||'en-US';r.continuous=true;r.interimResults=false;
+ r.onresult=ev=>{let t='';for(let i=ev.resultIndex;i<ev.results.length;i++)if(ev.results[i].isFinal)t+=ev.results[i][0].transcript+' ';const ta=document.getElementById('voice-note-text');if(ta)ta.value=(ta.value+' '+t).trim()};
+ r.onend=()=>{__voiceRec=null;const b=document.getElementById('voice-note-btn');if(b){b.textContent='● Record';b.classList.remove('primary')}};
+ r.onerror=()=>toast('Could not hear that. Try again.');
+ __voiceRec=r;r.start();if(btn){btn.textContent='■ Stop';btn.classList.add('primary')}}
+function saveVoiceNote(){
+ const ta=document.getElementById('voice-note-text'),text=((ta&&ta.value)||'').trim();
+ if(!text){toast('Nothing to save yet');return}
+ const short=text.slice(0,60)+(text.length>60?'…':'');
+ if(!state.notes)state.notes=[];
+ state.notes.unshift({id:uid('note'),title:'Voice note · '+short,content:text.slice(0,4000),tags:['voice'],created:today});
+ state.events.push({type:'NOTE_CREATED',at:Date.now()});
+ persist();if(ta)ta.value='';toast('Saved to Notes')}
+Object.assign(window,{openTools,openTool,closeTool,toolDockToggle,toolsTilt,calcKey,compassStart,voiceNoteToggle,saveVoiceNote,toolsNoteInfo:()=>({n:(state.notes||[]).length,tags:((state.notes||[])[0]||{}).tags||[]})});
 function viewToday(){const f=facts();let rec=recommendation();if(rec&&rec.entityType==='task'&&nextTasks(1).length)rec=null;const nba=(!rec&&!f.focusActive)?nextTasks(3):[];const main=rec?rec.title:(f.focusActive?'Continue your focus':(nba[0]?nba[0].title||'Untitled task':(f.openCount?'You have work worth moving':'Today is calm')));const mainTask=rec?taskById(rec.entityId):(nba[0]||f.focusCompatible);const mealsToday=dayFor(today).entries.filter(e=>e.kind==='meal'||e.kind==='snack');
 const lateToday=mealsToday.filter(e=>TimelineRules.flagFor(e.kind,e.t,timelineWindows())).length;
 const pendingHabits=habitsPendingToday();
@@ -11251,7 +11395,7 @@ function workspaceTiles(){return [['dog','Dog training','Care, training, health'
   document.addEventListener('focusout',()=>{setTimeout(()=>{if(!listening&&btn&&!isText(document.activeElement))btn.hidden=true},150)});
 })();
 function ensureStudyBubble(){let a=document.getElementById('study-bubble');if(!a){a=document.createElement('a');a.id='study-bubble';a.className='study-bubble';a.href='study.html';a.setAttribute('aria-label','Open Study');a.title='Study';a.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.5C5 4.4 7.5 4.4 11 6v13c-3.5-1.6-6-1.6-8-.5zM21 5.5C19 4.4 16.5 4.4 13 6v13c3.5-1.6 6-1.6 8-.5z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg>';document.body.appendChild(a)}a.hidden=!betaAck();}
-function render(){ensureStudyBubble();if(isMinimalMode()){renderMinimal();return}parseDeepLink();flushDeepLink();if(rollBudgetCycles())persist();applyTypographyAndTimezone();applyTheme();saveAppearanceSnapshot();const n=nav();const y=lastRoute===n?window.scrollY:0;let c='';if(n==='today')c=viewToday();else if(n==='work')c=viewWork();else if(n==='focus')c=viewFocus();else if(n==='plan')c=viewPlan();else if(n==='more')c=moreIndex();else if(n==='goals')c=viewGoals();else if(n==='life')c=viewLife();else if(n==='money')c=viewMoney();else if(n==='loans')c=viewLoans();else if(n==='invest')c=viewInvest();else if(n==='music')c=(typeof window.viewMusic==='function'?window.viewMusic():'<div class="page"><div class="lead">Music did not load.</div></div>');else if(n==='instruments')c=viewInstruments();else if(n==='journal')c=viewJournal();else if(n==='memory')c=viewMemory();else if(n==='progress')c=viewProgress();else if(n==='rules')c=viewRules();else if(n==='vault')c=viewVault();else if(n==='meditate')c=viewMeditate();else if(n==='calendar')c=viewCalendar();else if(n==='reminders')c=viewReminders();else if(n==='timer')c=viewTimer();else if(n==='convert')c=viewConvert();else if(n==='cards')c=viewCards();else if(n==='studycards')c=viewFlashcards();else if(n==='packing')c=viewPacking();else if(n==='prompts')c=viewPrompts();else if(n==='dog')c=viewDog();else if(n==='study')c=viewStudy();else if(n==='diet')c=(window.DietModule?window.DietModule.view():'<div class="page"><div class="lead">Diet did not load.</div></div>');else if(n==='split'||n.startsWith('split/'))c=splitViewRoute(n);else if(n==='retro')c=viewRetro();else if(n==='timeline')c=viewDayTimeline();else if(n==='settings')c=viewSettings();else if(n==='legal')c=viewLegal();else c=viewToday();document.getElementById('app').innerHTML=!betaAck()?betaScreen():state.vault.locked?lockScreen():renderShell(c);bindDelegatedInteractions();if(!state.focus.active)document.title='AstralSurge OS';lastRoute=n;window.scrollTo(0,y);tickClock();if(document.querySelectorAll)document.querySelectorAll('.heat-wrap').forEach(e=>e.scrollLeft=e.scrollWidth);if(timerHandle)clearInterval(timerHandle);if(state.focus.active)timerHandle=setInterval(tick,1000);refreshStorageHealth()}
+function render(){ensureStudyBubble();syncToolDock();if(isMinimalMode()){renderMinimal();return}parseDeepLink();flushDeepLink();if(rollBudgetCycles())persist();applyTypographyAndTimezone();applyTheme();saveAppearanceSnapshot();const n=nav();const y=lastRoute===n?window.scrollY:0;let c='';if(n==='today')c=viewToday();else if(n==='work')c=viewWork();else if(n==='focus')c=viewFocus();else if(n==='plan')c=viewPlan();else if(n==='more')c=moreIndex();else if(n==='goals')c=viewGoals();else if(n==='life')c=viewLife();else if(n==='money')c=viewMoney();else if(n==='loans')c=viewLoans();else if(n==='invest')c=viewInvest();else if(n==='music')c=(typeof window.viewMusic==='function'?window.viewMusic():'<div class="page"><div class="lead">Music did not load.</div></div>');else if(n==='instruments')c=viewInstruments();else if(n==='journal')c=viewJournal();else if(n==='memory')c=viewMemory();else if(n==='progress')c=viewProgress();else if(n==='rules')c=viewRules();else if(n==='vault')c=viewVault();else if(n==='meditate')c=viewMeditate();else if(n==='calendar')c=viewCalendar();else if(n==='reminders')c=viewReminders();else if(n==='timer')c=viewTimer();else if(n==='convert')c=viewConvert();else if(n==='cards')c=viewCards();else if(n==='studycards')c=viewFlashcards();else if(n==='packing')c=viewPacking();else if(n==='prompts')c=viewPrompts();else if(n==='dog')c=viewDog();else if(n==='study')c=viewStudy();else if(n==='diet')c=(window.DietModule?window.DietModule.view():'<div class="page"><div class="lead">Diet did not load.</div></div>');else if(n==='split'||n.startsWith('split/'))c=splitViewRoute(n);else if(n==='retro')c=viewRetro();else if(n==='timeline')c=viewDayTimeline();else if(n==='settings')c=viewSettings();else if(n==='legal')c=viewLegal();else c=viewToday();document.getElementById('app').innerHTML=!betaAck()?betaScreen():state.vault.locked?lockScreen():renderShell(c);bindDelegatedInteractions();if(!state.focus.active)document.title='AstralSurge OS';lastRoute=n;window.scrollTo(0,y);tickClock();if(document.querySelectorAll)document.querySelectorAll('.heat-wrap').forEach(e=>e.scrollLeft=e.scrollWidth);if(timerHandle)clearInterval(timerHandle);if(state.focus.active)timerHandle=setInterval(tick,1000);refreshStorageHealth()}
 
 
 // Preserve legacy restore UI but support encrypted backups.
