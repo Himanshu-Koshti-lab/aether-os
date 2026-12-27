@@ -34,12 +34,12 @@ def open_app(browser, width=1280, height=900):
 
 
 def card_text(page):
-    return page.locator("#ck-card").inner_text()
+    return page.locator("#ck-card").text_content()
 
 
 def row_timer(page, title):
     return page.evaluate(
-        """(t) => { const r=[...document.querySelectorAll('#ck-card .ck-row')].find(x=>x.innerText.includes(t));
+        """(t) => { const r=[...document.querySelectorAll('#ck-card .ck-row')].find(x=>x.textContent.includes(t));
         return r ? r.querySelector('.ck-timer').textContent : null; }""",
         title,
     )

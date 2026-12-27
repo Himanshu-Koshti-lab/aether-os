@@ -434,6 +434,7 @@ details[open]>.fold-sum::after{transform:rotate(180deg)}
 .ck-bar.due{animation:ckPulse 1.4s infinite}
 @keyframes ckPulse{0%,100%{opacity:1}50%{opacity:.45}}
 .quick-actions-row{margin:0 0 12px}
+.ck-more{margin-top:10px}.ck-more summary{cursor:pointer;color:var(--muted);font-size:13px;padding:4px 0}
 .checkin-card .panel-header h2{display:none}
 .checkin-card .panel-header{padding:0 0 8px;margin:0 0 10px;border-bottom:1px solid var(--line);justify-content:flex-end}
 .quick-actions-row .quick-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0}
@@ -9754,14 +9755,15 @@ function ckSlotHtml(now=Date.now()){
  return `<div class="ck-slot-line"><b>${esc(w.title)}</b><span class="ck-slot-time">${left<=0?'Due now':ckRemain(w.at,now)}</span></div><div class="ck-bar ${tone}" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${left<=0?0:pct}"><i style="width:${left<=0?0:pct}%"></i></div>`;
 }
 let ckTicker=null;
-function refreshCheckinSlot(){const el=document.getElementById('ck-slot');if(el)el.innerHTML=ckSlotHtml();else if(ckTicker){clearInterval(ckTicker);ckTicker=null}}
+function refreshCheckinSlot(){const el=document.getElementById('ck-slot');if(!el){if(ckTicker){clearInterval(ckTicker);ckTicker=null}return}const now=Date.now();el.innerHTML=ckSlotHtml(now);document.querySelectorAll('#ck-card [data-ck-at]').forEach(t=>{t.textContent=ckRemain(+t.dataset.ckAt,now)})}
 function startCheckinTicker(){if(!ckTicker)ckTicker=setInterval(refreshCheckinSlot,1000)}
 function checkinCardInner(){
- const n=k=>(state.checkins||[]).filter(c=>c.kind===k&&isoDate(new Date(c.at))===today).length;
+ const ws=ckWindows(Date.now());const n=k=>(state.checkins||[]).filter(c=>c.kind===k&&isoDate(new Date(c.at))===today).length;
  const btn=(k,l)=>`<button class="btn ck-btn" onclick="logCheckin('${k}')">${l}<small>${n(k)} today</small></button>`;
  startCheckinTicker();
- return `<div class="panel-header"><h2>Check-ins</h2><button class="btn mini ghost" onclick="undoCheckin()">Undo last</button></div><div class="ck-buttons">${btn('meal','Meal')}${btn('snack','Snack')}${btn('water','Water')}<button class="btn ck-btn" onclick="openWorkoutCheckin()">Workout<small>${n('workout')} today</small></button></div><div class="ck-slot" id="ck-slot">${ckSlotHtml()}</div>`
+ return `<div class="panel-header"><h2>Check-ins</h2><button class="btn mini ghost" onclick="undoCheckin()">Undo last</button></div><div class="ck-buttons">${btn('meal','Meal')}${btn('snack','Snack')}${btn('water','Water')}<button class="btn ck-btn" onclick="openWorkoutCheckin()">Workout<small>${n('workout')} today</small></button></div><div class="ck-slot" id="ck-slot">${ckSlotHtml()}</div>${ckAllHtml(ws)}`
 }
+function ckAllHtml(ws){const rows=ws.slice(0,6).map(w=>`<div class="ck-row"><div style="min-width:0"><b>${esc(w.title)}</b><span class="ck-note">${esc(w.note||'')}</span></div><span class="ck-timer" data-ck-at="${w.at}">${ckRemain(w.at,Date.now())}</span></div>`).join('')||'<div class="field-help">Log a meal, water or workout to start its timer.</div>';return `<details class="ck-more"><summary>All windows · ${Math.min(ws.length,6)}</summary><div class="ck-next">${rows}</div></details>`}
 function refreshCheckinCard(){const el=document.getElementById('ck-card');if(el)el.innerHTML=checkinCardInner()}
 function logCheckin(kind,extra={}){
  if(!CK_KINDS[kind])return;
