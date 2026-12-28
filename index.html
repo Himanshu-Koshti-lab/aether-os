@@ -1458,6 +1458,15 @@ button.ds-stat:hover{background:rgba(127,127,127,.08)}
 .tm-row input{width:72px;min-height:44px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--text);padding:8px;font:inherit}
 .sw-laps{margin-top:10px;max-height:180px;overflow:auto;display:grid;gap:4px}
 .sw-lap{display:flex;justify-content:space-between;font-variant-numeric:tabular-nums;font-size:14px;padding:6px 8px;border-radius:10px;border:1px solid var(--line)}
+
+/* Breathing, Pomodoro and Torch */
+.breath-wrap{display:grid;place-items:center;height:180px}
+.breath-circle{width:110px;height:110px;border-radius:50%;background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.55),rgba(120,190,255,.55) 55%,rgba(60,120,200,.5));box-shadow:0 0 30px rgba(120,190,255,.35);transform:scale(.9);transition:transform 4s ease-in-out}
+.breath-circle[data-phase="in"]{transform:scale(1.35)}
+.breath-circle[data-phase="hold"]{transform:scale(1.35)}
+.breath-circle[data-phase="out"]{transform:scale(.7)}
+.breath-label{text-align:center;font-weight:700;font-size:16px;margin:4px 0 10px}
+.screen-light{position:fixed;inset:0;z-index:300;background:#fff;cursor:pointer}
 </style>
 <style id="checkin-css">
 .checkin-card .ck-buttons{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}
@@ -10114,7 +10123,7 @@ function dayStripHtml(f,pendingHabits,meals,late){
   `</div></section>`;
 }
 /* Tools dock: a small dock on every screen. Hover it on a computer, tap it on a phone. A tool opens as a floating card with no backdrop, so the page stays readable while you calculate. Voice notes save to Notes. */
-const TOOL_TILES=[{id:'calc',name:'Calculator',glyph:'÷',blurb:'Quick sums'},{id:'convert',name:'Converter',glyph:'⇄',blurb:'Units'},{id:'timer',name:'Timer',glyph:'◷',blurb:'Countdown'},{id:'stopwatch',name:'Stopwatch',glyph:'◔',blurb:'Laps and time'},{id:'compass',name:'Compass',glyph:'◎',blurb:'Heading from the sensor'},{id:'voice',name:'Voice note',glyph:'●',blurb:'Speak, then save to Notes'},{id:'study',name:'Study',glyph:'▣',blurb:'Open study cards'}];
+const TOOL_TILES=[{id:'calc',name:'Calculator',glyph:'÷',blurb:'Quick sums'},{id:'convert',name:'Converter',glyph:'⇄',blurb:'Units'},{id:'timer',name:'Timer',glyph:'◷',blurb:'Countdown'},{id:'stopwatch',name:'Stopwatch',glyph:'◔',blurb:'Laps and time'},{id:'breathe',name:'Breathing',glyph:'○',blurb:'Guided breathing'},{id:'pomodoro',name:'Pomodoro',glyph:'◍',blurb:'25 min focus, 5 min break'},{id:'torch',name:'Torch',glyph:'✦',blurb:'Flashlight or screen light'},{id:'compass',name:'Compass',glyph:'◎',blurb:'Heading from the sensor'},{id:'voice',name:'Voice note',glyph:'●',blurb:'Speak, then save to Notes'},{id:'study',name:'Study',glyph:'▣',blurb:'Open study cards'}];
 const CALC_KEYS=['C','±','%','÷','7','8','9','×','4','5','6','−','1','2','3','+','0','.','='];
 window.__calc={cur:'0',prev:null,op:null,fresh:true};
 function onTodayScreen(){return (location.hash.replace(/^#\/?/,'').split('?')[0]||'today')==='today'}
@@ -10148,6 +10157,7 @@ function openTool(id){
  document.getElementById('tool-float-title').textContent=t?t.name:'Tools';
  document.querySelectorAll('.tool-dock .tool-tile').forEach(b=>b.classList.toggle('active',b.dataset.tool===id));
  if(id!=='compass')compassStop();
+ if(id!=='breathe')breathStop();
  p.innerHTML=toolPaneHtml(id);
  f.hidden=false;
  toolDockToggle(false);
@@ -10155,6 +10165,7 @@ function openTool(id){
 }
 function closeTool(){
  const f=document.getElementById('tool-float');if(f)f.hidden=true;
+ breathStop();torchStopAll();
  if(__voiceRec){__voiceRec.stop()}
  compassStop();
  document.querySelectorAll('.tool-dock .tool-tile.active').forEach(b=>b.classList.remove('active'));
@@ -10162,6 +10173,9 @@ function closeTool(){
 function toolPaneHtml(id){
  if(id==='calc')return `<div class="tool-pane"><div class="calc"><div class="calc-out" id="calc-out" aria-live="polite">${esc(window.__calc.cur)}</div><div class="calc-keys">${CALC_KEYS.map(k=>`<button type="button" class="btn calc-key${'÷×−+='.includes(k)?' primary':''}${k==='0'?' wide':''}" data-k="${k}" onclick="calcKey(this.dataset.k)">${k}</button>`).join('')}</div></div></div>`;
  if(id==='compass')return `<div class="tool-pane"><div class="compass"><div class="compass-rose" id="compass-rose"><span class="cr-n">N</span><span class="cr-e">E</span><span class="cr-s">S</span><span class="cr-w">W</span></div><i class="compass-needle" aria-hidden="true"></i></div><div class="compass-read" id="compass-read">Waiting for the sensor…</div><small class="quiet">Works on a phone with a motion sensor. Hold it flat and turn.</small></div>`;
+ if(id==='breathe')return breathPane();
+ if(id==='pomodoro')return pomoPane();
+ if(id==='torch')return torchPane();
  if(id==='convert')return convToolPane();
  if(id==='timer')return timerPane();
  if(id==='stopwatch')return swPane();
@@ -10191,6 +10205,8 @@ function swToggle(){const w=window.__sw;if(w.running){w.elapsed=Date.now()-w.bas
 function swLap(){const w=window.__sw;const cur=w.running?Date.now()-w.base:w.elapsed;w.laps.unshift(cur);const l=document.getElementById('sw-laps');if(l)l.innerHTML=swLapsHtml()}
 function swReset(){const w=window.__sw;w.running=false;w.elapsed=0;w.laps=[];const l=document.getElementById('sw-laps');if(l)l.innerHTML='';updateToolClocks()}
 function updateToolClocks(){
+ pomoTick();
+ const q=window.__pomo;const pd=document.getElementById('pomo-disp');if(pd)pd.textContent=tlClock(q.left);const pp=document.getElementById('pomo-phase');if(pp)pp.textContent=(q.phase==='work'?'Focus':'Break')+' · '+q.cycles+' done';const pg=document.getElementById('pomo-go');if(pg)pg.textContent=q.running?'Pause':'Start';
  const t=window.__timer;
  if(t.running){t.left=Math.max(0,(t.endAt-Date.now())/1000);if(t.left<=0){t.running=false;t.left=0;beepTone();toast('Timer done')}}
  const d=document.getElementById('tm-disp');if(d)d.textContent=tlClock(t.left);
@@ -10200,6 +10216,45 @@ function updateToolClocks(){
  const sg=document.getElementById('sw-go');if(sg)sg.textContent=w.running?'Stop':'Start';
 }
 if(!window.__toolClockOn){window.__toolClockOn=true;setInterval(updateToolClocks,200)}
+/* Breathing, Pomodoro and Torch. */
+const BREATH_STEPS=[['Breathe in',4000,'in'],['Hold',4000,'hold'],['Breathe out',6000,'out'],['Rest',2000,'rest']];
+window.__breath=window.__breath||{on:false,t:null,phase:0};
+function breathPane(){const B=window.__breath;return `<div class="tool-pane"><div class="breath-wrap"><div class="breath-circle" id="breath-circle" data-phase="rest"></div></div><div class="breath-label" id="breath-label">${B.on?'Breathing':'Ready'}</div><div class="tm-row" style="grid-template-columns:1fr"><button type="button" class="btn primary" id="breath-go" onclick="breathToggle()">${B.on?'Stop':'Start'}</button></div><small class="quiet">Follow the circle: in 4, hold 4, out 6.</small></div>`}
+function breathToggle(){const B=window.__breath;if(B.on)breathStop();else breathStart()}
+function breathStart(){const B=window.__breath;if(B.on)return;B.on=true;B.phase=0;breathStep()}
+function breathStep(){const B=window.__breath;if(!B.on)return;const [label,ms,cls]=BREATH_STEPS[B.phase%BREATH_STEPS.length];const c=document.getElementById('breath-circle'),l=document.getElementById('breath-label'),g=document.getElementById('breath-go');if(c){c.dataset.phase=cls;c.style.transitionDuration=ms+'ms'}if(l)l.textContent=label;if(g)g.textContent='Stop';B.phase++;B.t=setTimeout(breathStep,ms)}
+function breathStop(){const B=window.__breath;const was=B.on;B.on=false;clearTimeout(B.t);if(!was)return;const c=document.getElementById('breath-circle'),l=document.getElementById('breath-label'),g=document.getElementById('breath-go');if(c){c.dataset.phase='rest';c.style.transitionDuration='800ms'}if(l)l.textContent='Ready';if(g)g.textContent='Start'}
+
+window.__pomo=window.__pomo||{work:25,brk:5,phase:'work',left:25*60,running:false,endAt:0,cycles:0};
+function pomoPane(){const q=window.__pomo;return `<div class="tool-pane"><div class="tm-disp" id="pomo-disp">${tlClock(q.left)}</div><div class="breath-label" id="pomo-phase">${q.phase==='work'?'Focus':'Break'} · ${q.cycles} done</div><div class="tm-row"><button type="button" class="btn primary" id="pomo-go" onclick="pomoToggle()">${q.running?'Pause':'Start'}</button><button type="button" class="btn" onclick="pomoSkip()">Skip</button><button type="button" class="btn" onclick="pomoReset()">Reset</button></div><small class="quiet">25 minutes of focus, then 5 minutes of break. It moves on by itself.</small></div>`}
+function pomoSetPhase(ph){const q=window.__pomo;q.phase=ph;q.left=(ph==='work'?q.work:q.brk)*60}
+function pomoToggle(){const q=window.__pomo;if(q.running){q.left=Math.max(0,(q.endAt-Date.now())/1000);q.running=false}else{if(q.left<=0)pomoSetPhase(q.phase);q.endAt=Date.now()+q.left*1000;q.running=true}updateToolClocks()}
+function pomoSkip(){const q=window.__pomo;pomoSetPhase(q.phase==='work'?'break':'work');if(q.running)q.endAt=Date.now()+q.left*1000;updateToolClocks()}
+function pomoReset(){const q=window.__pomo;q.running=false;q.cycles=0;pomoSetPhase('work');updateToolClocks()}
+function pomoTick(){const q=window.__pomo;if(!q.running)return;q.left=Math.max(0,(q.endAt-Date.now())/1000);if(q.left<=0){if(q.phase==='work')q.cycles++;pomoSetPhase(q.phase==='work'?'break':'work');q.endAt=Date.now()+q.left*1000;beepTone();toast(q.phase==='break'?'Focus done. Take a break.':'Break over. Back to focus.')}}
+
+window.__torch=window.__torch||{stream:null,on:false};
+function torchPane(){const T=window.__torch;return `<div class="tool-pane"><div class="tm-row" style="grid-template-columns:1fr 1fr"><button type="button" class="btn primary" id="torch-go" onclick="torchToggle()">${T.on?'Turn torch off':'Turn torch on'}</button><button type="button" class="btn" onclick="screenLight()">Screen light</button></div><small class="quiet">The torch uses the phone's camera light, where the browser allows it. Screen light fills the screen with white. Tap it to close.</small></div>`}
+async function torchToggle(){
+ const T=window.__torch;
+ if(T.on){torchStopAll();return}
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){toast('No camera here. Use Screen light instead.');return}
+ try{
+  const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}}});
+  const tr=st.getVideoTracks()[0];const caps=tr&&tr.getCapabilities?tr.getCapabilities():{};
+  if(!caps.torch){st.getTracks().forEach(t=>t.stop());toast('This camera has no torch. Use Screen light instead.');return}
+  await tr.applyConstraints({advanced:[{torch:true}]});
+  T.stream=st;T.on=true;
+ }catch(e){toast('Camera access was not allowed.')}
+ const g=document.getElementById('torch-go');if(g)g.textContent=T.on?'Turn torch off':'Turn torch on';
+}
+function torchStopAll(){const T=window.__torch;try{if(T.stream)T.stream.getTracks().forEach(t=>t.stop())}catch(e){}T.stream=null;const was=T.on;T.on=false;const g=document.getElementById('torch-go');if(g)g.textContent='Turn torch on';return was}
+function screenLight(){
+ let o=document.getElementById('screen-light');
+ if(o){o.remove();return}
+ o=document.createElement('div');o.id='screen-light';o.className='screen-light';o.setAttribute('role','button');o.setAttribute('aria-label','Close screen light');o.onclick=()=>o.remove();
+ document.body.appendChild(o);
+}
 function calcEval(){const c=window.__calc;if(c.op==null||c.prev==null)return;const a=c.prev,b=Number(c.cur);const r=c.op==='+'?a+b:c.op==='−'?a-b:c.op==='×'?a*b:(b===0?NaN:a/b);c.cur=isFinite(r)?String(Math.round(r*1e10)/1e10):'Error';c.prev=null;c.op=null;c.fresh=true}
 function calcKey(k){const c=window.__calc;
  if(/^\d$/.test(k)){if(c.fresh||c.cur==='0'||c.cur==='Error'){c.cur=k;c.fresh=false}else c.cur+=k}
@@ -10237,7 +10292,7 @@ function saveVoiceNote(){
  state.notes.unshift({id:uid('note'),title:'Voice note · '+short,content:text.slice(0,4000),tags:['voice'],created:today});
  state.events.push({type:'NOTE_CREATED',at:Date.now()});
  persist();if(ta)ta.value='';toast('Saved to Notes')}
-Object.assign(window,{openTools,toolDockTap,openTool,closeTool,toolDockToggle,toolsTilt,calcKey,compassStart,voiceNoteToggle,saveVoiceNote,convTool,timerPreset,timerToggle,timerReset,swToggle,swLap,swReset,toolsNoteInfo:()=>({n:(state.notes||[]).length,tags:((state.notes||[])[0]||{}).tags||[]})});
+Object.assign(window,{breathToggle,pomoToggle,pomoSkip,pomoReset,torchToggle,screenLight,openTools,toolDockTap,openTool,closeTool,toolDockToggle,toolsTilt,calcKey,compassStart,voiceNoteToggle,saveVoiceNote,convTool,timerPreset,timerToggle,timerReset,swToggle,swLap,swReset,toolsNoteInfo:()=>({n:(state.notes||[]).length,tags:((state.notes||[])[0]||{}).tags||[]})});
 function viewToday(){const f=facts();let rec=recommendation();if(rec&&rec.entityType==='task'&&nextTasks(1).length)rec=null;const nba=(!rec&&!f.focusActive)?nextTasks(3):[];const main=rec?rec.title:(f.focusActive?'Continue your focus':(nba[0]?nba[0].title||'Untitled task':(f.openCount?'You have work worth moving':'Today is calm')));const mainTask=rec?taskById(rec.entityId):(nba[0]||f.focusCompatible);const mealsToday=dayFor(today).entries.filter(e=>e.kind==='meal'||e.kind==='snack');
 const lateToday=mealsToday.filter(e=>TimelineRules.flagFor(e.kind,e.t,timelineWindows())).length;
 const pendingHabits=habitsPendingToday();
