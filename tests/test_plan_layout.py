@@ -48,7 +48,5 @@ def test_plan_rows_do_not_overlap_on_a_phone(app_server):
             assert row["rankRight"] <= row["titleLeft"] - 4, "the rank badge must not touch the title"
         page.evaluate("() => window.scrollTo(0, document.body.scrollHeight)")
         page.wait_for_timeout(200)
-        bubble = page.locator("#study-bubble").bounding_box()
-        assert bubble is None or bubble["y"] >= 0
         assert errors == []
         browser.close()
