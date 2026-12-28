@@ -1,4 +1,5 @@
 """Plan: Auto plan is always available, and a task taken off the plan can be put back from the list."""
+import datetime
 import re
 from playwright.sync_api import sync_playwright
 
@@ -22,6 +23,8 @@ def test_auto_plan_stays_on_and_tasks_can_be_added_back(app_server):
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.on("dialog", lambda d: d.accept())
+        # Pin midday so the due-task rows do not depend on the time of day.
+        page.clock.set_fixed_time(datetime.datetime(2026, 12, 27, 12, 0, 0))
         _open_plan(page, app_server)
 
         auto = page.locator(".plan-page button", has_text="Auto plan").first
